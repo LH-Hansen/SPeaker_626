@@ -3,16 +3,16 @@
 #include "driver/LedMatrix8x32.h"
 #include "controller/SpectrumVisualizer.h"
 #include "controller/LEDController.h"
+#include "controller/CommunicationController.h"
+#include "config.h"
 
-#define MIC_PIN A0
-#define LED_PIN 6
-#define VOLUME_PIN A1
+Spectrum16 spectrum(Config::MIC_PIN, 8000, 256, 12);
+LedMatrix8x32 matrix(Config::LED_MATRIX_PIN);
 
-Spectrum16 spectrum(MIC_PIN, 8000, 256, 12);
-LedMatrix8x32 matrix(LED_PIN);
-
-SpectrumVisualizer visualizer(spectrum, matrix, VOLUME_PIN);
+SpectrumVisualizer visualizer(spectrum, matrix, Config::POT_VOLUME_PIN);
 LEDController ledController(spectrum);
+
+CommunicationController commController(Serial1);
 
 void setup()
 {
@@ -22,6 +22,7 @@ void setup()
 
     visualizer.begin();
     ledController.begin();
+    commController.begin();
 }
 
 void loop()
@@ -36,4 +37,10 @@ void loop()
         visualizer.printDebug(Serial);
         lastDebug = millis();
     }
+
+    if (commController.shouldSend(20))
+    {
+        commController.sendPotentiometers();
+    }
+
 }
